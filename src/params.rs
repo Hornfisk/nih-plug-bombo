@@ -192,7 +192,11 @@ pub trait Param: Display + Debug + sealed::Sealed {
 }
 
 /// Contains the setters for parameters. These should not be exposed to plugins to avoid confusion.
-pub(crate) trait ParamMut: Param {
+///
+/// BOMBO PATCH 2026-05-14: changed to `pub` so plugins can implement
+/// their own state-persistence (e.g. a standalone-mode JSON save/restore)
+/// without having to go through the host's automation machinery.
+pub trait ParamMut: Param {
     /// Set this parameter based on a plain, unnormalized value. This does not snap to step sizes
     /// for continuous parameters (i.e. [`FloatParam`]). If
     /// [`modulate_value()`][Self::modulate_value()] has previously been called with a non zero

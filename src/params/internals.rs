@@ -74,7 +74,11 @@ impl ParamPtr {
     param_ptr_forward!(pub unsafe fn string_to_normalized_value(&self, string: &str) -> Option<f32>);
     param_ptr_forward!(pub unsafe fn flags(&self) -> ParamFlags);
 
-    param_ptr_forward!(pub(crate) unsafe fn set_normalized_value(&self, normalized: f32) -> bool);
+    // BOMBO PATCH 2026-05-14: `set_normalized_value` made pub so
+    // plugins can implement standalone-mode state persistence (save
+    // knob values to a file at exit, restore at startup) without
+    // going through the host's automation machinery.
+    param_ptr_forward!(pub unsafe fn set_normalized_value(&self, normalized: f32) -> bool);
     param_ptr_forward!(pub(crate) unsafe fn modulate_value(&self, modulation_offset: f32) -> bool);
     param_ptr_forward!(pub(crate) unsafe fn update_smoother(&self, sample_rate: f32, reset: bool));
 

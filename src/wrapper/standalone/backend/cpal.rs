@@ -878,7 +878,13 @@ impl CpalMidir {
 
                 midi_input_events.clear();
                 if let Some(input_event_rb_consumer) = &mut input_event_rb_consumer {
-                    if let Ok(event) = input_event_rb_consumer.pop() {
+                    // BOMBO PATCH 2026-05-14: drain ALL queued events
+                    // per buffer. Upstream used `if let Ok(...)` (one
+                    // event per buffer) which made rapid pad spam pile
+                    // up in the rtrb ring and trickle out at one event
+                    // per buffer = audible "events queue and play long
+                    // after I'm done" symptom on multi-pad input.
+                    while let Ok(event) = input_event_rb_consumer.pop() {
                         midi_input_events.push(event);
                     }
                 }
