@@ -75,6 +75,19 @@ pub struct EguiState {
     /// Whether the editor's window is currently open.
     #[serde(skip)]
     open: AtomicBool,
+
+    /// When true, the editor requests a transparent window: baseview
+    /// is asked for a 32-bit ARGB visual, and egui-baseview clears the
+    /// framebuffer with `Rgba::TRANSPARENT_BLACK` each frame so alpha-
+    /// blended widgets composite onto the desktop / host background.
+    /// Set via [`EguiState::from_size_transparent()`]. Plugin path
+    /// (host-parented) honors this flag for the inner GL window;
+    /// standalone path additionally requires the plugin's `Editor`
+    /// impl to return `wants_transparency() -> true` for the OUTER
+    /// top-level window. `nih_plug_egui` does this automatically when
+    /// this flag is set.
+    #[serde(skip)]
+    transparent: AtomicBool,
 }
 
 impl<'a> PersistentField<'a, EguiState> for Arc<EguiState> {
@@ -98,6 +111,19 @@ impl EguiState {
             size: AtomicCell::new((width, height)),
             requested_size: Default::default(),
             open: AtomicBool::new(false),
+            transparent: AtomicBool::new(false),
+        })
+    }
+
+    /// Same as [`from_size`] but additionally requests a window that
+    /// supports per-pixel transparency. See the [`transparent`] field
+    /// docs for what platforms support this.
+    pub fn from_size_transparent(width: u32, height: u32) -> Arc<EguiState> {
+        Arc::new(EguiState {
+            size: AtomicCell::new((width, height)),
+            requested_size: Default::default(),
+            open: AtomicBool::new(false),
+            transparent: AtomicBool::new(true),
         })
     }
 
@@ -110,6 +136,13 @@ impl EguiState {
     // Called `is_open()` instead of `open()` to avoid the ambiguity.
     pub fn is_open(&self) -> bool {
         self.open.load(Ordering::Acquire)
+    }
+
+    /// Whether the editor requested a transparent window. Read by
+    /// `EguiEditor::wants_transparency()` and by the inner GL window
+    /// setup in `EguiEditor::spawn`.
+    pub fn is_transparent(&self) -> bool {
+        self.transparent.load(Ordering::Acquire)
     }
 
     /// Set the new size that will be used to resize the window if the host allows.

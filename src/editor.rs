@@ -69,6 +69,20 @@ pub trait Editor: Send {
     /// loaded.
     fn param_values_changed(&self);
 
+    /// Whether the editor's window should support per-pixel transparency.
+    /// Honored by the standalone wrapper when creating the top-level window
+    /// (passed to `baseview::WindowOpenOptions::transparent`). Has no
+    /// effect in plugin mode — the host owns the top-level window.
+    ///
+    /// Defaults to `false`. Override and return `true` to request a
+    /// 32-bit ARGB visual on X11, `setOpaque:NO` on macOS, or
+    /// `WS_EX_LAYERED` on Windows. Combine with `EguiState::from_size_transparent`
+    /// (for `nih_plug_egui` users) so the inner GL framebuffer also
+    /// clears with `alpha = 0`.
+    fn wants_transparency(&self) -> bool {
+        false
+    }
+
     // TODO: Reconsider adding a tick function here for the Linux `IRunLoop`. To keep this platform
     //       and API agnostic, add a way to ask the GuiContext if the wrapper already provides a
     //       tick function. If it does not, then the Editor implementation must handle this by

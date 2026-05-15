@@ -73,6 +73,7 @@ where
 
         let (unscaled_width, unscaled_height) = self.egui_state.size();
         let scaling_factor = self.scaling_factor.load();
+        let transparent = self.egui_state.is_transparent();
         let window = EguiWindow::open_parented(
             &ParentWindowHandleAdapter(parent),
             WindowOpenOptions {
@@ -84,6 +85,12 @@ where
                 scale: scaling_factor
                     .map(|factor| WindowScalePolicy::ScaleFactor(factor as f64))
                     .unwrap_or(WindowScalePolicy::SystemScaleFactor),
+
+                // mil-rice transparency: when the EguiState was built
+                // via `from_size_transparent`, we request a 32-bit
+                // ARGB visual for the inner GL window and clear with
+                // an alpha=0 colour in the build callback below.
+                transparent,
 
                 #[cfg(feature = "opengl")]
                 gl_config: Some(GlConfig {
@@ -103,7 +110,15 @@ where
             },
             Default::default(),
             state,
-            move |egui_ctx, _queue, state| build(egui_ctx, &mut state.write()),
+            move |egui_ctx, queue, state| {
+                if transparent {
+                    // Override egui-baseview's default opaque-black
+                    // clear colour so the framebuffer carries alpha=0
+                    // pixels through to the compositor.
+                    queue.bg_color(egui_baseview::egui::Rgba::TRANSPARENT);
+                }
+                build(egui_ctx, &mut state.write())
+            },
             move |egui_ctx, queue, state| {
                 let setter = ParamSetter::new(context.as_ref());
 
@@ -172,6 +187,14 @@ where
 
     fn param_values_changed(&self) {
         // Same
+    }
+
+    fn wants_transparency(&self) -> bool {
+        // Mirrors the EguiState's transparency flag so the standalone
+        // wrapper requests a transparent top-level baseview window
+        // when the plugin's editor was built via
+        // `EguiState::from_size_transparent`.
+        self.egui_state.is_transparent()
     }
 }
 

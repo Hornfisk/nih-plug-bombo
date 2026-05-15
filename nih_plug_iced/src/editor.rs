@@ -74,6 +74,7 @@ impl<E: IcedEditor> Editor for IcedEditorWrapper<E> {
                     scale: scaling_factor
                         .map(|factor| WindowScalePolicy::ScaleFactor(factor as f64))
                         .unwrap_or(WindowScalePolicy::SystemScaleFactor),
+                    transparent: false,
 
                     #[cfg(feature = "opengl")]
                     gl_config: Some(baseview::gl::GlConfig {
